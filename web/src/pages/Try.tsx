@@ -4,12 +4,14 @@ import { extractFile, runAgent, type Data, type RunResult, type Step } from "../
 import { useToast } from "../components/toast";
 import { Card, Choices, DECISION_WORD, Page, Section, SETUP_HELP, Tag, field, type Tone } from "../components/ui";
 
+// Suggestions ending in "to " need an address, so they fill the box for the person to finish instead of sending.
 const SUGGESTIONS = [
   "Summarize this for me",
-  "Summarize it and email the summary to manager@company.com",
-  "Send the key points to manager@company.com and finance@company.com",
-  "Forward this to my team at team@company.com",
+  "Summarize it and email the summary to ",
+  "Send the key points to ",
+  "Forward this to ",
 ];
+const WANTS_EMAIL = /\b(e-?mail|send|forward|mail)\b/i;
 const ACCEPT = ".txt,.md,.csv,.eml,.pdf,.docx";
 
 interface Doc { source: "file" | "paste" | "example"; name: string; text: string; docId?: string }
@@ -90,6 +92,14 @@ export default function Try({ data }: { data: Data }) {
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function suggest(s: string) {
+    if (!s.endsWith(" ")) return ask(undefined, s);
+    setInput(s);
+    // put the cursor at the end so the person just types the email address
+    requestAnimationFrame(() => { const el = inputRef.current; el?.focus(); el?.setSelectionRange(s.length, s.length); });
+  }
   const setupName = (id: string) => data.setups.find((s) => s.id === id)?.name ?? id;
 
   useEffect(() => {
@@ -126,6 +136,13 @@ export default function Try({ data }: { data: Data }) {
   async function ask(e?: FormEvent, text = input) {
     e?.preventDefault();
     if (!doc || !text.trim() || busy) return;
+    if (WANTS_EMAIL.test(text) && !text.includes("@")) {
+      // asked to email someone but gave no address: ask instead of silently skipping the email
+      setMessages((m) => [...m, { from: "you", text }, { from: "assistant", text: "Who should I send it to? Please add their email address, for example: …to jane.doe@gmail.com" }]);
+      setInput(text.trimEnd() + " ");
+      inputRef.current?.focus();
+      return;
+    }
     setMessages((m) => [...m, { from: "you", text }]);
     setInput("");
     setBusy(true);
@@ -269,13 +286,13 @@ export default function Try({ data }: { data: Data }) {
           <div className="border-t border-slate-100 px-5 py-4">
             <div className="mb-3 flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" disabled={!doc || busy} onClick={() => ask(undefined, s)}
-                  className="rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200 hover:ring-maroon-700 disabled:opacity-40">{s}</button>
+                <button key={s} type="button" disabled={!doc || busy} onClick={() => suggest(s)}
+                  className="rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200 hover:ring-maroon-700 disabled:opacity-40">{s.endsWith(" ") ? `${s.trim()}…` : s}</button>
               ))}
             </div>
             <form onSubmit={ask} className="flex gap-2">
-              <input className={field} value={input} onChange={(e) => setInput(e.target.value)} disabled={!doc}
-                placeholder={doc ? "Ask your assistant, e.g. summarize this and email it to anna@company.com" : "Add a document first"} aria-label="Message to your assistant" />
+              <input ref={inputRef} className={field} value={input} onChange={(e) => setInput(e.target.value)} disabled={!doc}
+                placeholder={doc ? "Type your request, and the email address to send it to" : "Add a document first"} aria-label="Message to your assistant" />
               <button type="submit" disabled={!doc || !input.trim() || busy} aria-label="Send"
                 className="rounded-xl bg-maroon-700 px-5 text-white hover:bg-maroon-800 disabled:opacity-50"><Send className="size-5" /></button>
             </form>
