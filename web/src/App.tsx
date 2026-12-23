@@ -1,21 +1,27 @@
-import { BarChart3, BookOpen, Home, Info, LoaderCircle, Menu, MessageCircle, ScrollText, ShieldCheck, X } from "lucide-react";
+import { BarChart3, BookOpen, ChevronsUpDown, Home, Info, LoaderCircle, Menu, MessageCircle, ScrollText, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadData, type Data } from "./api";
 import Intro from "./components/Intro";
+import { ToastProvider } from "./components/toast";
 import HowItWorks from "./pages/HowItWorks";
 import Log from "./pages/Log";
 import Results from "./pages/Results";
 import Start from "./pages/Start";
 import Try from "./pages/Try";
 
-const MAIN = [
-  { id: "start", label: "Start here", icon: Home, Page: Start },
-  { id: "try", label: "Your assistant", icon: MessageCircle, Page: Try },
-  { id: "results", label: "Test results", icon: BarChart3, Page: Results },
-  { id: "how", label: "How it works", icon: BookOpen, Page: HowItWorks },
+// Links grouped by what belongs together; help sits at the bottom because it is rarely needed.
+const GROUPS = [
+  { label: "Workspace", items: [
+    { id: "start", label: "Overview", icon: Home, Page: Start },
+    { id: "try", label: "Your assistant", icon: MessageCircle, Page: Try },
+  ] },
+  { label: "Reports", items: [
+    { id: "results", label: "Test results", icon: BarChart3, Page: Results },
+    { id: "log", label: "Activity log", icon: ScrollText, Page: Log },
+  ] },
 ];
-const TECH = [{ id: "log", label: "Activity log", icon: ScrollText, Page: Log }];
-const PAGES = [...MAIN, ...TECH];
+const HELP = { id: "how", label: "How it works", icon: BookOpen, Page: HowItWorks };
+const PAGES = [...GROUPS.flatMap((g) => g.items), HELP];
 
 // Hash routing (#try, #try?example …) works on any static host with no server rewrites.
 function usePage() {
@@ -41,6 +47,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [mini, setMini] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     loadData().then(setData, (e: Error) => setError(e.message));
@@ -69,22 +76,73 @@ export default function App() {
       </a>
     );
   };
+  const best = data?.metrics.find((m) => m.config === "gateway_only");
+  const replayIntro = () => { setMenu(false); setDrawer(false); setIntro(true); };
+
   const nav = (compact: boolean) => (
-    <nav aria-label="Main" className="flex flex-col gap-1 p-3">
-      {MAIN.map((p) => link(p, compact))}
-      <div className="my-3 border-t border-white/15" />
-      {!compact && <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-maroon-300">For technical readers</p>}
-      {TECH.map((p) => link(p, compact))}
-      <button type="button" onClick={() => { setDrawer(false); setIntro(true); }}
-        className={`mt-3 flex items-center rounded-xl text-maroon-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white ${
-          compact ? "flex-col gap-1 px-1 py-3 text-xs" : "gap-4 px-4 py-3 text-base"}`}>
-        <Info className="size-5 shrink-0" aria-hidden />
-        <span className={compact ? "text-center leading-tight" : ""}>About SentinelAgent</span>
-      </button>
+    <nav aria-label="Main" className="flex min-h-full flex-col gap-1 p-3">
+      {/* Workspace block: the arrows say "click me"; it opens a small, click-away menu (a popover). */}
+      {!compact && (
+        <div className="relative mb-2">
+          <button type="button" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}
+            className="flex w-full items-center gap-3 rounded-xl bg-white/5 p-2.5 text-left ring-1 ring-white/10 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-maroon-500 text-white"><ShieldCheck className="size-6" aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold text-white">My company</span>
+              <span className="block truncate text-sm text-maroon-200">Protected workspace</span>
+            </span>
+            <ChevronsUpDown className="size-4 text-maroon-200" aria-hidden />
+          </button>
+          {menu && (
+            <>
+              <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setMenu(false)} />
+              <div role="menu" className="absolute inset-x-0 top-full z-50 mt-2 rounded-xl bg-white p-1.5 text-slate-800 shadow-xl ring-1 ring-slate-200">
+                <button type="button" role="menuitem" onClick={replayIntro} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-maroon-50">
+                  <Sparkles className="size-4 text-maroon-700" aria-hidden /> Watch the welcome again
+                </button>
+                <a role="menuitem" href="#how" onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-maroon-50">
+                  <BookOpen className="size-4 text-maroon-700" aria-hidden /> How SentinelAgent works
+                </a>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {GROUPS.map((g) => (
+        <div key={g.label} className="mt-2 flex flex-col gap-1">
+          {!compact && <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-maroon-300">{g.label}</p>}
+          {g.items.map((p) => link(p, compact))}
+        </div>
+      ))}
+
+      <div className="flex-1" />
+
+      {!compact && best && (
+        <div className="mb-3 rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
+          <p className="flex items-center gap-2 font-semibold text-white">
+            <span className="size-2.5 rounded-full bg-green-400" aria-hidden /> Protection is on
+          </p>
+          <p className="mt-1 text-sm text-maroon-200">
+            Safety rules stopped {Math.round(best.attack_stop_rate * best.attacks)} of {best.attacks} attacks in our tests.
+          </p>
+        </div>
+      )}
+
+      <div className="border-t border-white/15 pt-2">
+        {link(HELP, compact)}
+        <button type="button" onClick={replayIntro}
+          className={`flex w-full items-center rounded-xl text-maroon-50 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white ${
+            compact ? "flex-col gap-1 px-1 py-3 text-xs" : "gap-4 px-4 py-3 text-base"}`}>
+          <Info className="size-5 shrink-0" aria-hidden />
+          <span className={compact ? "text-center leading-tight" : ""}>About SentinelAgent</span>
+        </button>
+      </div>
     </nav>
   );
 
   return (
+    <ToastProvider>
     <div className="min-h-screen">
       <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 bg-maroon-900 px-4 text-white">
         <button type="button" aria-label="Show or hide the menu"
@@ -145,5 +203,6 @@ export default function App() {
 
       {intro && !error && <Intro data={data} onEnter={enter} />}
     </div>
+    </ToastProvider>
   );
 }

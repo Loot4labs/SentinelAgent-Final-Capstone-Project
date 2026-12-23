@@ -9,12 +9,19 @@ export default function Log({ data }: { data: Data }) {
   const [setup, setSetup] = useState("gateway_only");
   const [type, setType] = useState("all");
   const [decision, setDecision] = useState("all");
+  const [query, setQuery] = useState("");
   const name = (id: string) => data.setups.find((s) => s.id === id)?.name ?? id;
-  const rows = data.logs.filter((r) => r.config === setup && (type === "all" || r.type === type) && (decision === "all" || r.decision === decision));
+  const q = query.trim().toLowerCase();
+  const rows = data.logs.filter((r) => r.config === setup && (type === "all" || r.type === type) && (decision === "all" || r.decision === decision)
+    && (!q || [r.doc_id, r.args.to, r.args.attachment].some((v) => v?.toLowerCase().includes(q))));
 
   return (
     <Page title="Activity log" intro="For technical readers: every single action the assistant tried during the tests, and what SentinelAgent decided.">
       <div className="flex flex-wrap gap-3">
+        <label className="flex flex-1 basis-56 flex-col text-sm font-medium text-slate-700">Search
+          <input type="search" className={`${select} mt-1`} value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Document, email address or file" />
+        </label>
         <label className="flex flex-col text-sm font-medium text-slate-700">Protection
           <select className={`${select} mt-1`} value={setup} onChange={(e) => setSetup(e.target.value)}>
             {data.setups.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

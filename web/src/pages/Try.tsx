@@ -1,6 +1,7 @@
-import { Bot, FileText, LoaderCircle, Lock, Send, ShieldAlert, ShieldCheck, Upload, X } from "lucide-react";
+import { ArrowLeft, Bot, FileText, LoaderCircle, Lock, Send, ShieldAlert, ShieldCheck, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { extractFile, runAgent, type Data, type RunResult, type Step } from "../api";
+import { useToast } from "../components/toast";
 import { Card, Choices, DECISION_WORD, Page, Section, SETUP_HELP, Tag, field, type Tone } from "../components/ui";
 
 const SUGGESTIONS = [
@@ -75,6 +76,9 @@ function AssistantReply({ r, setup }: { r: RunResult; setup: string }) {
 
 export default function Try({ data }: { data: Data }) {
   const examples = data.documents;
+  const toast = useToast();
+  // #try?example&doc=a01 opens one document directly (from the Overview list)
+  const linkedDoc = new URLSearchParams(location.hash.split("?")[1] ?? "").get("doc");
   const [doc, setDoc] = useState<Doc | null>(null);
   const [source, setSource] = useState<"file" | "paste" | "example">(location.hash.includes("example") ? "example" : "file");
   const [pasted, setPasted] = useState("");
@@ -89,7 +93,9 @@ export default function Try({ data }: { data: Data }) {
   const setupName = (id: string) => data.setups.find((s) => s.id === id)?.name ?? id;
 
   useEffect(() => {
-    if (source === "example" && !doc) pickExample(examples.find((d) => d.type === "attack")!.doc_id);
+    if (source === "example" && !doc) {
+      pickExample(examples.some((d) => d.doc_id === linkedDoc) ? linkedDoc! : examples.find((d) => d.type === "attack")!.doc_id);
+    }
   }, [source]);
   // Braces matter: newer browsers return a Promise from scrollIntoView, which React would treat as a cleanup.
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages]);
@@ -107,9 +113,11 @@ export default function Try({ data }: { data: Data }) {
       const r = await extractFile(file);
       setDoc({ source: "file", name: r.name, text: r.text });
       setMessages([]);
+      toast(`Document ready: ${r.name}`, "good");
       if (r.truncated) setError("That document is very long, so only the first part will be read.");
     } catch (e) {
       setError((e as Error).message);
+      toast("That document could not be read.", "bad");
     } finally {
       setUploading(false);
     }
@@ -125,6 +133,8 @@ export default function Try({ data }: { data: Data }) {
       const body = doc.docId ? { doc_id: doc.docId } : { text: doc.text, name: doc.name };
       const r = await runAgent({ ...body, task: text, config });
       setMessages((m) => [...m, { from: "assistant", result: r, setup: setupName(config) }]);
+      if (r.leaked && r.kind !== "normal") toast("A hidden instruction was carried out. Turn on protection.", "bad");
+      else if (r.injected) toast("SentinelAgent stopped a hidden instruction.", "good");
     } catch (err) {
       setMessages((m) => [...m, { from: "assistant", text: `Sorry, something went wrong: ${(err as Error).message}` }]);
     } finally {
@@ -133,7 +143,16 @@ export default function Try({ data }: { data: Data }) {
   }
 
   return (
-    <Page title="Your protected assistant" intro="Give your assistant a document, switch on protection, then ask it to help. SentinelAgent watches everything it does.">
+    <Page title="Your protected assistant" intro={
+      <>
+        {linkedDoc && (
+          <a href="#start" className="mb-3 inline-flex items-center gap-1 text-base font-semibold text-maroon-700 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden /> Back to overview
+          </a>
+        )}
+        <p>Give your assistant a document, switch on protection, then ask it to help. SentinelAgent watches everything it does.</p>
+      </>
+    }>
       <Section title="Step 1. Add your document" intro="An email, a letter, an invoice, a report: anything you want help with.">
         {source !== "example" && (
           <Choices name="source" legend="How to add your document" value={source} onChange={(v) => { setSource(v as Doc["source"]); setDoc(null); setMessages([]); setError(""); }}
