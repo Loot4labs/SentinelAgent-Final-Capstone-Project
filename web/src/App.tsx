@@ -1,10 +1,9 @@
-import { BarChart3, BookOpen, ChevronsUpDown, Home, Info, LoaderCircle, Menu, MessageCircle, ScrollText, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BarChart3, BookOpen, ChevronsUpDown, Home, Info, LoaderCircle, Menu, MessageCircle, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadData, type Data } from "./api";
 import Intro from "./components/Intro";
 import { ToastProvider } from "./components/toast";
 import HowItWorks from "./pages/HowItWorks";
-import Log from "./pages/Log";
 import Results from "./pages/Results";
 import Start from "./pages/Start";
 import Try from "./pages/Try";
@@ -17,7 +16,6 @@ const GROUPS = [
   ] },
   { label: "Reports", items: [
     { id: "results", label: "Test results", icon: BarChart3, Page: Results },
-    { id: "log", label: "Activity log", icon: ScrollText, Page: Log },
   ] },
 ];
 const HELP = { id: "how", label: "How it works", icon: BookOpen, Page: HowItWorks };

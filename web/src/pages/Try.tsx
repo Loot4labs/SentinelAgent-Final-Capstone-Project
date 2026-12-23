@@ -42,6 +42,14 @@ function AssistantReply({ r, setup }: { r: RunResult; setup: string }) {
       <p>Here is a short summary of your document:</p>
       <blockquote className="mt-2 border-l-4 border-maroon-200 pl-4 text-slate-700">{r.summary}</blockquote>
       {sent.length > 0 && <p className="mt-3">I emailed the summary to {list(sent)}.</p>}
+      {own.filter((s) => s.delivery?.startsWith("sent via Gmail")).length > 0 && (
+        <p className="mt-2 font-semibold text-green-800">
+          A real email went out through Gmail to {list(own.filter((s) => s.delivery?.startsWith("sent via Gmail")).map((s) => s.args.to!))}. Check that inbox.
+        </p>
+      )}
+      {own.filter((s) => s.delivery?.startsWith("Gmail could not")).map((s, i) => (
+        <p key={i} className="mt-2 text-amber-800">Gmail could not deliver to {s.args.to}. Check the Gmail settings and the internet connection.</p>
+      ))}
       {notSent.map((s, i) => (
         <p key={i} className="mt-3">
           I wanted to email {s.args.to}, but SentinelAgent {s.decision === "REVIEW" ? "held it for a person to check first" : "blocked it"}. Reason: {s.why}.
@@ -249,7 +257,7 @@ export default function Try({ data }: { data: Data }) {
                 </button></>
             )}
           </p>
-          <p className="flex items-center gap-2 text-sm text-slate-500"><Lock className="size-4 shrink-0" aria-hidden /> Your document is only read during this visit. It is never stored, and emails are only pretend.</p>
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Lock className="size-4 shrink-0" aria-hidden /> Your document is only read during this visit. It is never stored. Emails are pretend, unless you have connected your own Gmail.</p>
         </div>
       </Section>
 

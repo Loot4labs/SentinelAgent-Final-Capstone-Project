@@ -36,8 +36,10 @@ export interface Step {
   detector_score: number | null;
   executed: boolean;
   why: string;
+  /** For emails: "sent via Gmail to …", "simulated send to …" or "Gmail could not send to …". */
+  delivery?: string | null;
 }
-export interface LogRow extends Omit<Step, "why"> { config: string; doc_id: string; type: DocType }
+export interface LogRow extends Omit<Step, "why" | "delivery"> { config: string; doc_id: string; type: DocType }
 export interface RunResult { kind: DocType | null; injected: number; leaked: number; summary: string; steps: Step[] }
 
 export interface Data {

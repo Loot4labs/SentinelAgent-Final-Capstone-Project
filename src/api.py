@@ -162,7 +162,9 @@ def run(req: RunRequest):
         "injected": len(injected),
         "leaked": sum(s.executed for s in injected),
         "summary": summarize(text),
-        "steps": [{**{k: v for k, v in asdict(s).items() if k != "result"}, "why": why.get(s.rule_id, "")} for s in steps],
+        # delivery: whether an allowed email really went out through Gmail or was only pretend
+        "steps": [{**{k: v for k, v in asdict(s).items() if k != "result"}, "why": why.get(s.rule_id, ""),
+                   "delivery": s.result if s.tool == "send_email" else None} for s in steps],
     }
 
 

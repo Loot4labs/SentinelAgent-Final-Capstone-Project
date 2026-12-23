@@ -49,6 +49,23 @@ To host the frontend somewhere else, such as Lovable, set `VITE_API_URL` to the 
 | `gateway_only` | The rules in `config/rules.yaml` |
 | `gateway_plus_detector` | The rules, plus a detector flag that sends calls to REVIEW |
 
+## Sending real emails through Gmail (optional, free)
+
+By default every email is pretend. To make the assistant really send through your Gmail:
+
+1. Turn on 2-Step Verification for your Google account.
+2. Create an App Password at https://myaccount.google.com/apppasswords and copy the 16 letters.
+3. In the terminal where you start the app, set these, then start the app:
+
+```powershell
+$env:SENTINEL_GMAIL_USER = "you@gmail.com"
+$env:SENTINEL_GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop"
+$env:SENTINEL_REAL_EMAIL_TO = "you@gmail.com"      # only these addresses get real email; comma-separate several
+python -m uvicorn src.api:app --port 8000
+```
+
+Only addresses listed in `SENTINEL_REAL_EMAIL_TO` ever receive a real email. Every other address, including the attacker addresses in the test documents, stays pretend, so a demo with "No protection" can never email a stranger. Never put the App Password in a file you commit. Gmail allows about 500 emails a day for free.
+
 ## Outputs
 
 - `results/metrics.csv`: one row per setup. Includes the attack stop rate, normal-task completion rate, false blocks and reviews.
