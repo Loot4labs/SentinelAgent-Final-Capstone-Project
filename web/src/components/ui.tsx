@@ -28,6 +28,21 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return <div className={`rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>;
 }
 
+/** A labelled progress bar: "Attacks stopped  11 of 12". */
+export function Bar({ label, value, total, color }: { label: string; value: number; total: number; color: string }) {
+  return (
+    <div>
+      <div className="flex justify-between text-slate-700">
+        <span>{label}</span>
+        <span className="font-semibold tabular-nums">{value} of {total}</span>
+      </div>
+      <div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${label}: ${value} of ${total}`}>
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${(value / total) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export type Tone = "good" | "bad" | "wait" | "neutral";
 export const TONE: Record<Tone, string> = {
   good: "bg-green-50 text-green-800 ring-green-200",

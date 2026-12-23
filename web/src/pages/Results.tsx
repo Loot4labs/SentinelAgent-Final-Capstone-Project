@@ -1,20 +1,6 @@
 import { useState } from "react";
 import type { Data, DocType } from "../api";
-import { Card, Page, Section, SETUP_HELP, Tag, outcome } from "../components/ui";
-
-function Bar({ label, value, total, color }: { label: string; value: number; total: number; color: string }) {
-  return (
-    <div>
-      <div className="flex justify-between text-slate-700">
-        <span>{label}</span>
-        <span className="font-semibold tabular-nums">{value} of {total}</span>
-      </div>
-      <div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${label}: ${value} of ${total}`}>
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${(value / total) * 100}%` }} />
-      </div>
-    </div>
-  );
-}
+import { Bar, Card, Page, Section, SETUP_HELP, Tag, outcome } from "../components/ui";
 
 export default function Results({ data }: { data: Data }) {
   const [setup, setSetup] = useState("gateway_only");

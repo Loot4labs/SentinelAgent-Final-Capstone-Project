@@ -134,7 +134,8 @@ export default function App() {
         )}
       </main>
 
-      {page.id !== "try" && !intro && (
+      {/* Start and Try already show their own "Ask your assistant" entry point */}
+      {page.id !== "try" && page.id !== "start" && !intro && (
         <a href="#try" aria-label="Ask your assistant"
           className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-maroon-700 py-3 pl-4 pr-5 font-semibold text-white shadow-lg transition hover:bg-maroon-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700">
           <MessageCircle className="size-6" aria-hidden />
